@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: riscos3 test 1 (2026-11-26)
+
+- Rebuilt with riscos-crossdev 1.14 (riscos-unixlib 5.0.3.12) and
+  riscos-mesa 20.3.5-24, for both the static and the mixed build (the mixed
+  one still with `-lMesaGPU`). Mesa 20.3.5-24 shows GPU-drawn windows with
+  the GPU (V3DRender 0.31 or later) and costs less CPU per draw call.
+- Mixed `!Run` wants RISC3D 0.05 or later (riscos-mesa 20.3.5-24 needs it).
+- `.riscos-deps`: riscos-crossdev v1.14, riscos-mesa v20.3.5-24.
+- No source changes.
+
 ## riscos2 (2026-11-16): mixed build, RISC3D
 
 Everything in the riscos2 tests below, with:

@@ -46,7 +46,7 @@ new = """| This is the mixed build: the program (YSFlight, an ELF file) loads
 | out how to draw on the machine's graphics hardware; without it,
 | YSFlight draws in software.
 If "<SharedLibs$Dir>" = "" Then IfThere Boot:Resources.!SharedLibs.!Boot Then Run Boot:Resources.!SharedLibs.!Boot
-If "<RISC3D$Dir>" <> "" Then RMEnsure RISC3D 0.04 RMLoad RISC3D:RISC3D
+If "<RISC3D$Dir>" <> "" Then RMEnsure RISC3D 0.05 RMLoad RISC3D:RISC3D
 If "<MesaLibs$Dir>" = "" Then IfThere Boot:Resources.!MesaLibs.!Boot Then Run Boot:Resources.!MesaLibs.!Boot
 Unset YSFlight$SO2
 IfThere SharedLibs:lib.ld-riscos-eabihf/so Then Set YSFlight$SO2 1

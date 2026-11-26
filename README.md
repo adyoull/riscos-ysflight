@@ -1,7 +1,7 @@
 # YSFlight Community Edition for RISC OS
 
 A port of [YSFlight Community Edition](https://github.com/YSCEDC/YSCE), the
-free flight simulator, to RISC OS 5, using UnixLib (riscos-unixlib 5.0.3.7)
+free flight simulator, to RISC OS 5, using UnixLib (riscos-unixlib 5.0.3.12)
 and the riscos-mesa OpenGL devkit.
 
 **Status: riscos2.** The game runs in a desktop window or full screen on a
@@ -22,7 +22,7 @@ coding assistant on this port.
 
 - RISC OS 5 on an ARMv7 or later machine with VFP (Raspberry Pi 2, 3, 4, 400).
 - `SharedUnixLibrary` 1.16 or later and `ARMEABISupport` (PackMan).
-- `PThreadTicker` 0.04 (from UnixLib 5.0.3.7): included in `!YSFlight` and
+- `PThreadTicker` 0.04 (from UnixLib 5.0.3.12): included in `!YSFlight` and
   loaded by `!Run`.
 - The mixed build (`YSFlight-riscos2-mixed.zip`): !SharedLibs with
   `ld-riscos/so/2` (GCCSDK 8 or later, as in Iris) and the !MesaLibs from the
@@ -49,7 +49,7 @@ console server tests in a task window.
 | Path | What |
 |---|---|
 | `patches/ysce/`, `patches/ysce_public/` | One patch per change, applied in `series` order to YSCE `231e711` and ysce_public `1b13297` |
-| `patches/unixlib/unixlib-riscos.diff` | The riscos-unixlib 5.0.3.7 change set (the UnixLib linked into the programs) |
+| `patches/unixlib/unixlib-riscos.diff` | The riscos-unixlib 5.0.3.12 change set (the UnixLib linked into the programs) |
 | `build/` | `env.sh`, `build.sh`, `package.sh`, `fetch-devkit.sh` (+ `SHA256SUMS`), `ci.sh`, the CMake toolchain files |
 | `.riscos-deps`, `.github/workflows/`, `ci/` | GitHub builds and dependency pull requests (riscos-crossdev's CI; BUILDING.md) |
 | `app/!YSFlight/` | `!Run`, `!Help`, `Tests`, PThreadTicker |

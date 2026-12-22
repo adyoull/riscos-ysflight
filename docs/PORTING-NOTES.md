@@ -1,8 +1,8 @@
 # Porting notes
 
 YSCE `231e711` (2026-02-08) and ysce_public `1b13297` (2025-05-19), built with
-GCCSDK GCC 10 (riscos-crossdev 1.14), riscos-unixlib 5.0.3.12 and the
-riscos-mesa devkit 20.3.5-24 (static, and mixed with the GPU library).
+GCCSDK GCC 10 (riscos-crossdev 1.18), riscos-unixlib 5.0.3.16 and the
+riscos-mesa devkit 20.3.5-33 (static, and mixed with the GPU library).
 
 ## Patches
 
@@ -34,6 +34,7 @@ riscos-mesa devkit 20.3.5-24 (static, and mixed with the GPU library).
 | ysce_public 10 riscos-png-zlib | ysbitmap/src/yspng.cpp, yspng.h, CMakeLists.txt | PNGs inflated with zlib and unfiltered a row at a time (same bytes, about 5x faster; tests/png-decode) | maybe |
 | ysce_public 11 riscos-window-scale | fssimplewindow/src/riscos/fsriscoswrapper.cpp | EX0 EY0 desktops: riscos-mesa's window scale (each pixel shown 2x2), sizes and mouse in program pixels | |
 | ysce_public 12 riscos-pointer-margin | fssimplewindow/src/riscos/fsriscoswrapper.cpp | full screen: the pointer's box stops 2 pixels above the bottom so the icon bar doesn't pop up (as riscos-mesa's SDL/freeglut) | |
+| ysce_public 13 riscos-mwc | ysclass11/src/ysthreadpool.*, ysthread11.cpp | the thread pool's and YsRunTaskParallel's threads ask for MWC's worker cores; core 0 without MWC (below) | |
 
 ## Build set-up
 
@@ -56,13 +57,27 @@ riscos-mesa devkit 20.3.5-24 (static, and mixed with the GPU library).
 
 ## UnixLib
 
-- Linked with riscos-unixlib 5.0.3.12 (`patches/unixlib/unixlib-riscos.diff`
+- Linked with riscos-unixlib 5.0.3.16 (`patches/unixlib/unixlib-riscos.diff`
   is its change set). Heap in dynamic areas past 128 MB; ticker block 640 bytes.
 - Threads run as upstream (the owner's call, 2026-10-01): riscos-unixlib
   5.0.3.1 keeps switching threads through Wimp_Poll, so the simulation's
   thread pool (4 threads, handed work every frame) and the drawing buffer's
-  per-load threads work. UnixLib's threads share one core, so they don't
-  make it faster. PThreadTicker 0.03 ships and `!Run` loads it. Test 1 had a
+  per-load threads work. Without MWC, UnixLib's threads share one core, so
+  they don't make it faster.
+- **Other cores (MWC, ysce_public 13):** the pool's threads (terrain
+  heights, the region cache and air-to-object collisions every step, and
+  the particle sort) and YsRunTaskParallel's threads only compute, so they
+  are made inside a `YsRiscOsMwcScope`, which holds
+  `pthread_mwc_default_np(1)` (std::thread takes no attribute; scopes
+  nest). With MWC loaded UnixLib puts them on the worker cores and names
+  them ("YSFlight pool N", "YSFlight task"). The main thread, which owns
+  the Wimp task and the OpenGL context, and anything else (a network
+  thread) stay on core 0. Decided once (`YsRiscOsMwcCores`, from
+  `sysconf(_SC_NPROCESSORS_ONLN)` after asking) and logged ("MWC: ...").
+  `YSFlight$MWC 0` or `YSFlight$Threads 0` turns it off. Without MWC
+  nothing changes (MWC's rule: a program must still work on one core), and
+  no `RMEnsure MWC` in `!Run`. Host test: `tests/host-mwc` (which threads
+  ask, names, the default put back, the off switches, nesting). PThreadTicker 0.03 ships and `!Run` loads it. Test 1 had a
   patch that ran everything on one thread; it was dropped.
 - Crash report (ysce_public 04): SIGEMT/SIGOSERROR print the RISC OS error and
   `__write_backtrace` to stderr, then `_exit(2)`, as riscos-openttd's patch 15.
@@ -119,7 +134,7 @@ design. Taken from riscos-mesa's freeglut back end and the other ports:
 - Upstream's Linux sound is a plug-in loaded with dlopen that plays through
   ALSA. UnixLib has no dlopen and RISC OS no ALSA, so ysce 14 does the
   plug-in's job in `platform/riscos/fsairsoundriscos.cpp`, through
-  UnixLib's OSS `/dev/dsp` (riscos-unixlib 5.0.3.12, which plays it through
+  UnixLib's OSS `/dev/dsp` (riscos-unixlib 5.0.3.16, which plays it through
   SharedSoundBuffer, else DigitalRenderer; `!Run` loads the SSB modules if
   they're installed).
 - The 37 WAVs (8-bit 8 kHz to 16-bit 22050 Hz, mono) are converted once at

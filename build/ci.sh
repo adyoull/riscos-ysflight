@@ -24,5 +24,6 @@ export RCD_DIR RISCOS_DEVKIT WORK
 tests/host-window/run.sh
 tests/host-joystick/run.sh
 tests/host-sound/run.sh
+tests/host-mwc/run.sh
 tests/png-decode/run.sh
 echo "ci: all passed"

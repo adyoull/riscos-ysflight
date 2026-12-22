@@ -8,11 +8,11 @@
 # Re-running is safe: applied patches are skipped and make carries on.
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
-# UnixLib 5.0.3.3 or later (riscos-crossdev 1.4 or later): its
-# __pthread_held_wait isn't in 5.0.3.2 or earlier.
+# UnixLib 5.0.3.13 or later (riscos-crossdev 1.15 or later): ysce_public 13
+# calls pthread_mwc_default_np (MWC), which older UnixLibs don't have.
 UL="$RISCOS_TOOLCHAIN/arm-riscos-gnueabihf/lib/libunixlib.a"
-if ! arm-riscos-gnueabihf-nm "$UL" 2>/dev/null | grep " T __pthread_held_wait$" >/dev/null; then
-  echo "$UL is older than UnixLib 5.0.3.3: use riscos-crossdev 1.4 or later (BUILDING.md)" >&2; exit 1
+if ! arm-riscos-gnueabihf-nm "$UL" 2>/dev/null | grep " T pthread_mwc_default_np$" >/dev/null; then
+  echo "$UL is older than UnixLib 5.0.3.13: use riscos-crossdev 1.15 or later (BUILDING.md)" >&2; exit 1
 fi
 "$RYS_DIR/build/fetch-devkit.sh"
 mkdir -p "$WORK"; cd "$WORK"

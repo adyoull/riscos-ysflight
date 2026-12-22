@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased: riscos3 test 2 (2026-12-22): MWC
+
+- **Other cores (MWC, MultiWorkerCores):** with MWC loaded, the
+  simulator's thread pool (terrain heights, the region cache, collisions,
+  the particle sort) and the model loader's parallel tasks run on the
+  worker cores, named "YSFlight pool 1"-"4" and "YSFlight task" in
+  !Cores. The main thread (the Wimp and OpenGL) stays on core 0. Without
+  MWC nothing changes: the threads take turns on one core as before.
+  YSFlightLog says which ("MWC: ..."); `*Set YSFlight$MWC 0` keeps them on
+  one core (ysce_public patch 13; `tests/host-mwc`).
+- riscos-crossdev 1.18 (riscos-unixlib 5.0.3.16) and riscos-mesa
+  20.3.5-33, for both builds. `build.sh` now needs UnixLib 5.0.3.13 or
+  later (riscos-crossdev 1.15 or later).
+- The mixed build wants !MesaLibs from riscos-mesa 20.3.5-33 or later.
+
 ## Unreleased: riscos3 test 1 (2026-11-26)
 
 - Rebuilt with riscos-crossdev 1.14 (riscos-unixlib 5.0.3.12) and

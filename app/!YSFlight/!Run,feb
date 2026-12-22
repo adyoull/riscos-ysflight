@@ -35,11 +35,16 @@ Unset YSFlight$Render
 | Set YSFlight$Size 960x720
 | Set YSFlight$Render 640x480
 
-| The simulator hands work to 4 threads, which on RISC OS all share one
-| processor core. To compare speed with the work done in order instead,
-| take the | off the Set line. The log (YSFlightLog) gets a timing line
-| every 5 seconds.
+| The simulator hands work to 4 threads. With MWC (MultiWorkerCores,
+| !Cores) loaded, they run on the other processor cores; without it they
+| take turns on this one, and YSFlight works just the same. The log
+| (YSFlightLog) says which, and gets a timing line every 5 seconds.
+| To keep the threads on this core with MWC loaded, take the | off the
+| YSFlight$MWC line. To do the work in order, with no threads at all,
+| take the | off the YSFlight$Threads line.
+Unset YSFlight$MWC
 Unset YSFlight$Threads
+| Set YSFlight$MWC 0
 | Set YSFlight$Threads 0
 
 | The program (about 16 MB) is loaded into the slot; its heap goes in

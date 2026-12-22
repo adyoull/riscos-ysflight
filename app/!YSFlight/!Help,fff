@@ -1,4 +1,4 @@
-!YSFlight - riscos3 test 1
+!YSFlight - riscos3 test 2
 ==========================
 
 YSFlight Community Edition, a free flight simulator, for RISC OS.
@@ -17,9 +17,10 @@ PThreadTicker 0.04 is included and loaded by !Run.
 The mixed build (the program is called YSFlight, not !RunImage) loads
 OpenGL from !MesaLibs, so it also needs !SharedLibs with ld-riscos/so/2
 (GCCSDK 8 or later, as in Iris) and !MesaLibs, both in
-!Boot.Resources. Use the !MesaLibs from riscos-mesa 20.3.5-24 or later,
-and !RISC3D 0.05 or later for the graphics hardware. After installing a new !MesaLibs, restart the computer
-before running it, or the libraries loaded before stay in use.
+!Boot.Resources. Use the !MesaLibs from riscos-mesa 20.3.5-33 or later,
+and !RISC3D 0.05 or later for the graphics hardware. After installing
+a new !MesaLibs, restart the computer before running it, or the
+libraries loaded before stay in use.
 
 Double-click !YSFlight to start. Messages, and a report if it crashes,
 go to the file YSFlightLog in the scrap directory
@@ -49,6 +50,14 @@ joystick modules that provide Joystick_Read give one stick with X, Y and
 buttons. Choose which axis and button does what in Option >
 Joystick/Key Assignments, and calibrate in Option > Calibrate
 Joystick; the calibration is kept in <Choices$Write>.YSFlight.joycalib.
+
+Other cores (MWC): with MWC (MultiWorkerCores, from !Cores) loaded,
+the simulator's 4 helper threads (terrain heights, collisions, the
+smoke particles' order) run on the other processor cores, named
+"YSFlight pool 1" to 4 in !Cores. Without MWC they take turns on one
+core, as before; YSFlight doesn't need MWC. YSFlightLog says which
+("MWC: ..."). *Set YSFlight$MWC 0 keeps them on one core with MWC
+loaded (see !Run).
 
 Speed: in software, OpenGL draws every pixel with the processor, so a
 smaller window, or a smaller picture stretched to the window, is

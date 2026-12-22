@@ -1,0 +1,180 @@
+Threads on other cores (MWC, MultiWorkerCores), when it's there.
+
+The simulation's thread pool (4 threads, handed the terrain heights, the
+region cache and the collisions every step, and the particle sort) and
+YsRunTaskParallel's threads only compute. On RISC OS they're now made
+while pthread_mwc_default_np(1) is in force, so with MWC loaded UnixLib
+puts them on the worker cores; the main thread (which talks to the Wimp)
+and any other thread stay on core 0.
+- YsRiscOsMwcCores(): decided once, written to stderr ("MWC: ..."): 0
+  (stay on core 0) if YSFlight$MWC is 0, YSFlight$Threads is 0, or
+  sysconf(_SC_NPROCESSORS_ONLN) says 1 after asking (MWC not loaded).
+- YsRiscOsMwcScope: asks while it exists (nests), and names the threads
+  ("YSFlight pool N", "YSFlight task") for !Cores and *MWCInfo.
+- Without MWC nothing changes: the threads take turns on core 0 as before.
+Needs UnixLib 5.0.3.13 or later (riscos-crossdev 1.15 or later).
+
+For YSCE ysce_public 1b13297. See docs/PORTING-NOTES.md in riscos-ysflight.
+
+diff --git a/src/ysclass11/src/ysthread11.cpp b/src/ysclass11/src/ysthread11.cpp
+--- a/src/ysclass11/src/ysthread11.cpp
++++ b/src/ysclass11/src/ysthread11.cpp
+@@ -52,10 +52,18 @@
+ 	{
+ 		YsArray <std::thread,64> threadArray;
+ 		threadArray.Resize(nTask-1);
+-		for(int idx=0; idx<nTask-1; ++idx)
+ 		{
+-			std::thread t(YsTask::Start,task[idx]);
+-			threadArray[idx]=(std::thread &&)t;
++#ifdef __riscos__
++			YsRiscOsMwcScope mwc;   // on the worker cores under MWC
++#endif
++			for(int idx=0; idx<nTask-1; ++idx)
++			{
++				std::thread t(YsTask::Start,task[idx]);
++				threadArray[idx]=(std::thread &&)t;
++#ifdef __riscos__
++				mwc.Name(threadArray[idx],"YSFlight task");
++#endif
++			}
+ 		}
+ 		task[nTask-1]->StartLocal();
+ 		for(int idx=0; idx<nTask-1; ++idx)
+diff --git a/src/ysclass11/src/ysthreadpool.cpp b/src/ysclass11/src/ysthreadpool.cpp
+--- a/src/ysclass11/src/ysthreadpool.cpp
++++ b/src/ysclass11/src/ysthreadpool.cpp
+@@ -43,6 +43,79 @@
+ 	}
+ 	return 1==off;
+ }
++
++/* MWC (MultiWorkerCores): the pool's threads only compute (terrain
++   heights, regions, collisions, the particle sort), so they can run on
++   the worker cores. UnixLib decides at pthread_create: a thread made
++   while pthread_mwc_default_np(1) is in force asks for a worker, and gets
++   one only if MWC is loaded. Everything else (the main thread, which
++   talks to the Wimp, and any network thread) stays on core 0. */
++#include <pthread.h>
++#include <unistd.h>
++#include <atomic>
++
++int YsRiscOsMwcCores(void)
++{
++	static int cores=-1;
++	if(cores<0)
++	{
++		const char *v=getenv("YSFlight$MWC");
++		cores=0;
++		if(YsRiscOsThreadsOff())
++		{
++			fprintf(stderr,"MWC: not used (YSFlight$Threads is 0)\n");
++		}
++		else if(NULL!=v && 0==strcmp(v,"0"))
++		{
++			fprintf(stderr,"MWC: not used (YSFlight$MWC is 0)\n");
++		}
++		else if(0==pthread_mwc_default_np(1))
++		{
++			long n=sysconf(_SC_NPROCESSORS_ONLN);  /* workers + 1 with MWC, else 1 */
++			pthread_mwc_default_np(0);
++			if(1<n)
++			{
++				cores=(int)n;
++				fprintf(stderr,"MWC: %d cores; the simulation's helper threads run on the worker cores\n",cores);
++			}
++			else
++			{
++				fprintf(stderr,"MWC: not loaded; the helper threads take turns on one core\n");
++			}
++		}
++		else
++		{
++			fprintf(stderr,"MWC: not available in this UnixLib\n");
++		}
++	}
++	return cores;
++}
++
++static std::atomic <int> riscosMwcDepth(0);
++
++YsRiscOsMwcScope::YsRiscOsMwcScope() : on(0<YsRiscOsMwcCores())
++{
++	if(on && 1==++riscosMwcDepth)
++	{
++		pthread_mwc_default_np(1);
++	}
++}
++
++YsRiscOsMwcScope::~YsRiscOsMwcScope()
++{
++	if(on && 0==--riscosMwcDepth)
++	{
++		pthread_mwc_default_np(0);
++	}
++}
++
++void YsRiscOsMwcScope::Name(std::thread &t,const char *name) const
++{
++	if(on)
++	{
++		pthread_setname_np(t.native_handle(),name);
++	}
++}
+ #endif
+ 
+ 
+@@ -234,10 +307,18 @@
+ 	}
+ 
+ 	// Then start threads.
++#ifdef __riscos__
++	YsRiscOsMwcScope mwc;   // on the worker cores under MWC
++#endif
+ 	for(int idx=0; idx<nThread; ++idx)
+ 	{
+ 		std::thread t(ThreadEntry,&threadArray[idx]);
+ 		threadArray[idx].t.swap(t);
++#ifdef __riscos__
++		char name[24];
++		snprintf(name,sizeof(name),"YSFlight pool %d",idx+1);
++		mwc.Name(threadArray[idx].t,name);
++#endif
+ 	}
+ 
+ 	// Wait for the first ready notification.
+diff --git a/src/ysclass11/src/ysthreadpool.h b/src/ysclass11/src/ysthreadpool.h
+--- a/src/ysclass11/src/ysthreadpool.h
++++ b/src/ysclass11/src/ysthreadpool.h
+@@ -43,6 +43,31 @@
+     thread instead (for comparing speed: UnixLib's threads share one core).
+     Read once. */
+ bool YsRiscOsThreadsOff(void);
++
++/*! RISC OS: the cores the helper threads may use under MWC (the worker
++    cores + 1, from UnixLib), or 0 if they stay on this core: MWC isn't
++    loaded, YSFlight$MWC is 0, or YSFlight$Threads is 0. Decided once, at
++    the first call, and written to stderr (the log). */
++int YsRiscOsMwcCores(void);
++
++/*! RISC OS: while one of these exists, the threads made (std::thread
++    takes no attribute) ask UnixLib for a worker core under MWC. Without
++    MWC it does nothing, and the threads take turns on this core as
++    before. Scopes may nest. */
++class YsRiscOsMwcScope
++{
++public:
++	YsRiscOsMwcScope();
++	~YsRiscOsMwcScope();
++	bool On(void) const {return on;}
++	/*! Names a thread made in this scope, for !Cores and *MWCInfo
++	    (15 characters at most). Only when on. */
++	void Name(std::thread &t,const char *name) const;
++private:
++	bool on;
++	YsRiscOsMwcScope(const YsRiscOsMwcScope &);
++	YsRiscOsMwcScope &operator=(const YsRiscOsMwcScope &);
++};
+ #endif
+ 
+ class YsThreadPool

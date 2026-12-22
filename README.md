@@ -4,7 +4,7 @@ A port of [YSFlight Community Edition](https://github.com/YSCEDC/YSCE), the
 free flight simulator, to RISC OS 5, using UnixLib (riscos-unixlib 5.0.3.16)
 and the riscos-mesa OpenGL devkit.
 
-**Status: riscos2.** The game runs in a desktop window or full screen on a
+**Status: riscos3.** The game runs in a desktop window or full screen on a
 Raspberry Pi (Wimp + OpenGL through riscos-mesa). The mixed build loads
 OpenGL from !MesaLibs and draws with the graphics hardware where !RISC3D is
 installed (RISC3D works out how: the Pi 4's GPU on native RISC OS, or on
@@ -26,11 +26,12 @@ coding assistant on this port.
 - `SharedUnixLibrary` 1.16 or later and `ARMEABISupport` (PackMan).
 - `PThreadTicker` 0.04 (from UnixLib 5.0.3.16): included in `!YSFlight` and
   loaded by `!Run`.
-- The mixed build (`YSFlight-riscos2-mixed.zip`): !SharedLibs with
-  `ld-riscos/so/2` (GCCSDK 8 or later, as in Iris) and the !MesaLibs from the
-  same release (`riscos-mesa-MesaLibs-*.zip`), both in `!Boot.Resources`;
-  restart after installing !MesaLibs. For the graphics hardware, !RISC3D in
-  `!Boot.Resources` too. The static build (`YSFlight-riscos2.zip`) needs
+- The mixed build (`YSFlight-riscos3-mixed.zip`): !SharedLibs with
+  `ld-riscos/so/2` (GCCSDK 8 or later, as in Iris) and !MesaLibs from
+  [riscos-mesa 20.3.5-33](https://github.com/adyoull/riscos-mesa/releases/tag/v20.3.5-33)
+  or later, both in `!Boot.Resources`; restart after installing !MesaLibs.
+  For the graphics hardware, !RISC3D 0.05 or later in `!Boot.Resources`
+  too. The static build (`YSFlight-riscos3.zip`) needs
   none of these and draws in software (or through RISC3D on RISC OS on
   Linux).
 - For sound, best: John Duffell's SharedSoundBuffer modules (SharedSound
@@ -38,6 +39,9 @@ coding assistant on this port.
   [RDPClient's page](https://orac.co.uk/software/rdpclient/rdpclient.html)).
   Without them UnixLib uses DigitalRenderer.
 - Optional: USBJoystick 0.23 or later for USB joysticks and gamepads.
+- Optional: MWC (MultiWorkerCores, !Cores), for the helper
+  threads on the other cores (Pi 4, 400, CM4 and i.MX6 boards). YSFlight
+  doesn't need it.
 
 ## Installing
 

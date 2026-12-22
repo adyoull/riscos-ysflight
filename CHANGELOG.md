@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased: riscos3 test 2 (2026-12-22): MWC
+## riscos3 (2026-12-22): other cores (MWC), riscos-crossdev 1.18, riscos-mesa 20.3.5-33
+
+Everything in the riscos3 tests below:
+
+- **Other cores (MWC):** with MWC loaded, the simulator's 4 helper threads
+  and the model loader's tasks run on the worker cores; without it they
+  take turns on one core as before. `*Set YSFlight$MWC 0` turns it off.
+- **Two builds:**
+  - **Mixed** (`YSFlight-riscos3-mixed.zip`): OpenGL from !MesaLibs
+    (riscos-mesa 20.3.5-33 or later); with !RISC3D 0.05 or later, RISC3D
+    works out how to draw on the graphics hardware.
+  - **Static** (`YSFlight-riscos3.zip`): riscos-mesa 20.3.5-33 linked in.
+- riscos-crossdev 1.18 (riscos-unixlib 5.0.3.16); PThreadTicker 0.04.
+- Tested on the ARMX6 (static build, MWC 1.18): with MWC on (a flight and
+  the opening demo, the 4 threads on the worker cores) and off, clean exits.
+
+## riscos3 test 2 (2026-12-22): MWC
 
 - **Other cores (MWC, MultiWorkerCores):** with MWC loaded, the
   simulator's thread pool (terrain heights, the region cache, collisions,
@@ -15,7 +31,7 @@
   later (riscos-crossdev 1.15 or later).
 - The mixed build wants !MesaLibs from riscos-mesa 20.3.5-33 or later.
 
-## Unreleased: riscos3 test 1 (2026-11-26)
+## riscos3 test 1 (2026-11-26)
 
 - Rebuilt with riscos-crossdev 1.14 (riscos-unixlib 5.0.3.12) and
   riscos-mesa 20.3.5-24, for both the static and the mixed build (the mixed
